@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Panel DNPlus Filme</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0e1526;
+      --surface-2: #16223b;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #ffffff;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --blue: #2563eb;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    .app {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 12px;
+    }
+    .top-title {
+      font-size: 1rem;
+      font-weight: 900;
+      color: var(--cyan);
+    }
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: #cbd5e1;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      color: #ffffff;
+      border-color: transparent;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .field {
+      margin-bottom: 10px;
+    }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      color: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    textarea {
+      min-height: 68px;
+      resize: vertical;
+    }
+    .serie-box {
+      display: none;
+      margin-top: 8px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .serie-box.active { display: block; }
+    .ep-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+    .ep-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      border-color: transparent;
+    }
+    .btn-ok {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #86efac;
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      padding: 5px 9px;
+      font-size: 0.76rem;
+    }
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    .list-meta {
+      min-width: 0;
+    }
+    .list-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .list-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .code-out {
+      width: 100%;
+      min-height: 130px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      background: #050811;
+      color: #bae6fd;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      background: #0f172a;
+      border: 1px solid var(--cyan);
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <span class="top-title">Panel DNPlus Filme (Películas y Series)</span>
+      <a href="Inicio.html" class="btn" style="text-decoration:none;">Abrir Inicio.html</a>
+    </div>
+
+    <div class="mode-switch">
+      <button type="button" class="mode-btn active" id="btnModoPeli">🎬 Película</button>
+      <button type="button" class="mode-btn" id="btnModoSerie">📺 Serie (Temporadas y Episodios)</button>
+    </div>
+
+    <div class="card">
+      <div class="grid-2">
+        <div class="field">
+          <label for="inpTitulo">Título</label>
+          <input type="text" id="inpTitulo" placeholder="Ej: Idiocracia o Violetta" />
+        </div>
+        <div class="field">
+          <label for="inpCat">Categoría</label>
+          <select id="inpCat">
+            <option value="accion">Acción</option>
+            <option value="terror">Terror</option>
+            <option value="comedia" selected>Comedia</option>
+            <option value="drama">Drama</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="inpImg">URL Portada (Imagen)</label>
+          <input type="text" id="inpImg" placeholder="https://..." />
+        </div>
+        <div class="field">
+          <label for="inpDur">Duración por defecto (segundos, ej. 3360 = 56:00)</label>
+          <input type="number" id="inpDur" value="3360" min="1" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="inpDesc">Sinopsis</label>
+        <textarea id="inpDesc" placeholder="Descripción corta..."></textarea>
+      </div>
+
+      <!-- MODO PELÍCULA -->
+      <div id="boxPeli">
+        <div class="field">
+          <label for="inpUrlPeli">ID / Link de YouTube, .m3u8 o .mp4</label>
+          <input type="text" id="inpUrlPeli" placeholder="Ej: 047tQSdtKxE o https://..." />
+        </div>
+      </div>
+
+      <!-- MODO SERIE: TEMPORADAS Y EPISODIOS -->
+      <div class="serie-box" id="boxSerie">
+        <div class="grid-2">
+          <div class="field">
+            <label for="inpTemporada">Temporada</label>
+            <select id="inpTemporada">
+              <option value="1">Temporada 1</option>
+              <option value="2">Temporada 2</option>
+              <option value="3">Temporada 3</option>
+              <option value="4">Temporada 4</option>
+              <option value="5">Temporada 5</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="inpSaga">Nombre de Saga / Colección</label>
+            <input type="text" id="inpSaga" placeholder="Ej: serie-temporadas" />
+          </div>
+        </div>
+
+        <div id="listaEpisodios"></div>
+        <button type="button" class="btn" id="btnAgregarEp">+ Agregar Episodio</button>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btnGuardarItem">Guardar en Panel</button>
+        <button type="button" class="btn btn-ok" id="btnEnviarInicio">Enviar a Inicio.html</button>
+        <button type="button" class="btn" id="btnCopiarCodigo">Copiar JSON / Código</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="top-title" style="font-size:0.92rem; margin-bottom:8px;">Guardados en este panel</div>
+      <div id="listaGuardados"></div>
+    </div>
+
+    <div class="card">
+      <label for="txtSalida">Salida lista para copiar o descargar</label>
+      <textarea id="txtSalida" class="code-out" readonly></textarea>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Listo</div>
+
+  <script>
+    const STORAGE_KEY = "dnplus_panel_filme_items_v1";
+    let tipoActual = "pelicula";
+    let episodiosDraft = [
+      { num: 1, titulo: "Episodio 1", url: "", duracion: 3360 }
+    ];
+
+    const btnModoPeli = document.getElementById("btnModoPeli");
+    const btnModoSerie = document.getElementById("btnModoSerie");
+    const boxPeli = document.getElementById("boxPeli");
+    const boxSerie = document.getElementById("boxSerie");
+    const listaEpEl = document.getElementById("listaEpisodios");
+    const listaGuardadosEl = document.getElementById("listaGuardados");
+    const txtSalida = document.getElementById("txtSalida");
+    const toastEl = document.getElementById("toast");
+
+    function mostrarAviso(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      setTimeout(() => toastEl.classList.remove("show"), 1800);
+    }
+
+    function setTipo(tipo) {
+      tipoActual = tipo;
+      const esSerie = tipo === "serie";
+      btnModoPeli.classList.toggle("active", !esSerie);
+      btnModoSerie.classList.toggle("active", esSerie);
+      boxPeli.style.display = esSerie ? "none" : "block";
+      boxSerie.classList.toggle("active", esSerie);
+      renderEpisodiosDraft();
+    }
+
+    function renderEpisodiosDraft() {
+      listaEpEl.innerHTML = "";
+      episodiosDraft.forEach((ep, idx) => {
+        const div = document.createElement("div");
+        div.className = "ep-item";
+        div.innerHTML = `
+          <div class="ep-top">
+            <span>Episodio ${idx + 1}</span>
+            ${episodiosDraft.length > 1 ? `<button type="button" class="btn btn-danger" data-del="${idx}">Quitar</button>` : ""}
+          </div>
+          <div class="grid-2">
+            <div class="field" style="margin-bottom:6px;">
+              <label>Título del episodio</label>
+              <input type="text" data-ep-titulo="${idx}" value="${ep.titulo}" placeholder="Ej: Capítulo 1" />
+            </div>
+            <div class="field" style="margin-bottom:6px;">
+              <label>Duración (seg)</label>
+              <input type="number" data-ep-dur="${idx}" value="${ep.duracion || 3360}" min="1" />
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>Link / ID YouTube o .m3u8 / .mp4</label>
+            <input type="text" data-ep-url="${idx}" value="${ep.url}" placeholder="ID YouTube o URL del episodio" />
+          </div>
+        `;
+        listaEpEl.appendChild(div);
+      });
+
+      listaEpEl.querySelectorAll("[data-ep-titulo]").forEach((inp) => {
+        inp.oninput = () => { episodiosDraft[inp.dataset.epTitulo].titulo = inp.value; actualizarSalida(); };
+      });
+      listaEpEl.querySelectorAll("[data-ep-dur]").forEach((inp) => {
+        inp.oninput = () => { episodiosDraft[inp.dataset.epDur].duracion = Number(inp.value) || 3360; actualizarSalida(); };
+      });
+      listaEpEl.querySelectorAll("[data-ep-url]").forEach((inp) => {
+        inp.oninput = () => { episodiosDraft[inp.dataset.epUrl].url = inp.value.trim(); actualizarSalida(); };
+      });
+      listaEpEl.querySelectorAll("[data-del]").forEach((btn) => {
+        btn.onclick = () => {
+          episodiosDraft.splice(Number(btn.dataset.del), 1);
+          renderEpisodiosDraft();
+          actualizarSalida();
+        };
+      });
+    }
+
+    function leerGuardados() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function guardarLista(items) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      renderGuardados();
+      actualizarSalida();
+    }
+
+    function construirItemActual() {
+      const titulo = document.getElementById("inpTitulo").value.trim() || "Sin título";
+      const cat = document.getElementById("inpCat").value;
+      const img = document.getElementById("inpImg").value.trim() || "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=70";
+      const duracion = Number(document.getElementById("inpDur").value) || 3360;
+      const descripcion = document.getElementById("inpDesc").value.trim() || "Sin descripción disponible.";
+
+      if (tipoActual === "serie") {
+        const temporada = Number(document.getElementById("inpTemporada").value) || 1;
+        const saga = document.getElementById("inpSaga").value.trim() || "serie-temporadas";
+        const eps = episodiosDraft.map((e, i) => ({
+          episodio: i + 1,
+          titulo: e.titulo.trim() || `Episodio ${i + 1}`,
+          url: (e.url || "").trim(),
+          duracion: Number(e.duracion) || duracion
+        }));
+        const primerUrl = eps[0] ? eps[0].url : "";
+        return {
+          tipo: "serie",
+          titulo,
+          cat,
+          saga,
+          temporada,
+          episodios: eps,
+          duracion: eps[0] ? eps[0].duracion : duracion,
+          descripcion,
+          img,
+          url: primerUrl
+        };
+      }
+
+      return {
+        tipo: "pelicula",
+        titulo,
+        cat,
+        saga: "",
+        duracion,
+        descripcion,
+        img,
+        url: document.getElementById("inpUrlPeli").value.trim()
+      };
+    }
+
+    function actualizarSalida() {
+      const guardados = leerGuardados();
+      const actual = construirItemActual();
+      txtSalida.value = JSON.stringify(guardados.length ? guardados : [actual], null, 2);
+    }
+
+    function renderGuardados() {
+      const items = leerGuardados();
+      listaGuardadosEl.innerHTML = "";
+      if (!items.length) {
+        listaGuardadosEl.innerHTML = `<div class="list-sub">Todavía no guardaste nada aquí.</div>`;
+        return;
+      }
+
+      items.forEach((it, i) => {
+        const row = document.createElement("div");
+        row.className = "list-item";
+        const detalle = it.tipo === "serie"
+          ? `Serie · Temp ${it.temporada || 1} · ${(it.episodios || []).length} ep.`
+          : `Película · ${it.cat}`;
+        row.innerHTML = `
+          <div class="list-meta">
+            <div class="list-title">${it.titulo}</div>
+            <div class="list-sub">${detalle}</div>
+          </div>
+          <div class="btn-row" style="margin-top:0;">
+            <button type="button" class="btn btn-ok" data-send="${i}" style="padding:6px 10px; font-size:0.78rem;">Enviar</button>
+            <button type="button" class="btn btn-danger" data-remove="${i}">Borrar</button>
+          </div>
+        `;
+        listaGuardadosEl.appendChild(row);
+      });
+
+      listaGuardadosEl.querySelectorAll("[data-send]").forEach((btn) => {
+        btn.onclick = () => enviarAInicio(items[Number(btn.dataset.send)]);
+      });
+      listaGuardadosEl.querySelectorAll("[data-remove]").forEach((btn) => {
+        btn.onclick = () => {
+          items.splice(Number(btn.dataset.remove), 1);
+          guardarLista(items);
+        };
+      });
+    }
+
+    function enviarAInicio(item) {
+      const objetivo = item || construirItemActual();
+      const urlDestino = objetivo.url || (objetivo.episodios && objetivo.episodios[0] && objetivo.episodios[0].url) || "";
+      if (!urlDestino) {
+        mostrarAviso("Cargá primero un ID/link de video");
+        return;
+      }
+      const params = new URLSearchParams({
+        peli: urlDestino,
+        titulo: objetivo.titulo,
+        cat: objetivo.cat || "comedia",
+        dur: String(objetivo.duracion || 3360),
+        img: objetivo.img || "",
+        desc: objetivo.descripcion || ""
+      });
+      window.location.href = `Inicio.html?${params.toString()}`;
+    }
+
+    btnModoPeli.onclick = () => { setTipo("pelicula"); actualizarSalida(); };
+    btnModoSerie.onclick = () => { setTipo("serie"); actualizarSalida(); };
+
+    document.getElementById("btnAgregarEp").onclick = () => {
+      const nextNum = episodiosDraft.length + 1;
+      episodiosDraft.push({ num: nextNum, titulo: `Episodio ${nextNum}`, url: "", duracion: Number(document.getElementById("inpDur").value) || 3360 });
+      renderEpisodiosDraft();
+      actualizarSalida();
+    };
+
+    document.getElementById("btnGuardarItem").onclick = () => {
+      const items = leerGuardados();
+      items.unshift(construirItemActual());
+      guardarLista(items);
+      mostrarAviso("Guardado en el panel");
+    };
+
+    document.getElementById("btnEnviarInicio").onclick = () => enviarAInicio();
+
+    document.getElementById("btnCopiarCodigo").onclick = () => {
+      actualizarSalida();
+      navigator.clipboard?.writeText(txtSalida.value).catch(() => {});
+      mostrarAviso("Copiado");
+    };
+
+    ["inpTitulo", "inpCat", "inpImg", "inpDur", "inpDesc", "inpUrlPeli", "inpTemporada", "inpSaga"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("input", actualizarSalida);
+    });
+
+    renderEpisodiosDraft();
+    renderGuardados();
+    actualizarSalida();
+  </script>
+</body>
+</html>

@@ -285,8 +285,23 @@
           </div>
         </div>
 
+        <div class="field">
+          <label for="inpPrefijoEp">Prefijo del título de episodios (opcional)</label>
+          <input type="text" id="inpPrefijoEp" placeholder="Ej: Episodio (queda Episodio 1, Episodio 2...)" />
+        </div>
+
+        <div class="field">
+          <label for="inpLoteEpisodios">Cargar 8, 10 o más episodios de una vez (1 link/ID por línea o separado por coma)</label>
+          <textarea id="inpLoteEpisodios" placeholder="Pegá acá 8, 10 o más links/IDs uno debajo del otro..."></textarea>
+        </div>
+
+        <div class="btn-row" style="margin-top:0; margin-bottom:10px;">
+          <button type="button" class="btn btn-primary" id="btnGenerarLoteEp">Generar episodios de una vez</button>
+          <button type="button" class="btn" id="btnAgregarEp">+ Agregar 1 Episodio</button>
+          <button type="button" class="btn btn-danger" id="btnLimpiarEp" style="padding:9px 12px; font-size:0.82rem;">Limpiar lista</button>
+        </div>
+
         <div id="listaEpisodios"></div>
-        <button type="button" class="btn" id="btnAgregarEp">+ Agregar Episodio</button>
       </div>
 
       <div class="btn-row">
@@ -329,6 +344,25 @@
       toastEl.textContent = msg;
       toastEl.classList.add("show");
       setTimeout(() => toastEl.classList.remove("show"), 1800);
+    }
+
+    function obtenerPrefijoEpisodio() {
+      const raw = (document.getElementById("inpPrefijoEp")?.value || "").trim();
+      return raw || "Episodio";
+    }
+
+    function parsearLoteEpisodios(textoRaw, durDefault, prefijo) {
+      const partes = String(textoRaw || "")
+        .split(/[\n,]+/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+
+      return partes.map((urlItem, idx) => ({
+        num: idx + 1,
+        titulo: `${prefijo} ${idx + 1}`,
+        url: urlItem,
+        duracion: Number(durDefault) || 3360
+      }));
     }
 
     function setTipo(tipo) {
@@ -411,9 +445,10 @@
       if (tipoActual === "serie") {
         const temporada = Number(document.getElementById("inpTemporada").value) || 1;
         const saga = document.getElementById("inpSaga").value.trim() || "serie-temporadas";
+        const prefijo = obtenerPrefijoEpisodio();
         const eps = episodiosDraft.map((e, i) => ({
           episodio: i + 1,
-          titulo: e.titulo.trim() || `Episodio ${i + 1}`,
+          titulo: e.titulo.trim() || `${prefijo} ${i + 1}`,
           url: (e.url || "").trim(),
           duracion: Number(e.duracion) || duracion
         }));
@@ -509,11 +544,48 @@
     btnModoPeli.onclick = () => { setTipo("pelicula"); actualizarSalida(); };
     btnModoSerie.onclick = () => { setTipo("serie"); actualizarSalida(); };
 
-    document.getElementById("btnAgregarEp").onclick = () => {
-      const nextNum = episodiosDraft.length + 1;
-      episodiosDraft.push({ num: nextNum, titulo: `Episodio ${nextNum}`, url: "", duracion: Number(document.getElementById("inpDur").value) || 3360 });
+    document.getElementById("btnGenerarLoteEp").onclick = () => {
+      const loteRaw = document.getElementById("inpLoteEpisodios").value;
+      const durBase = Number(document.getElementById("inpDur").value) || 3360;
+      const prefijo = obtenerPrefijoEpisodio();
+      const generados = parsearLoteEpisodios(loteRaw, durBase, prefijo);
+
+      if (!generados.length) {
+        mostrarAviso("Pegá al menos 1 link o ID");
+        return;
+      }
+
+      episodiosDraft = generados;
       renderEpisodiosDraft();
       actualizarSalida();
+      mostrarAviso(`Se cargaron ${generados.length} episodios`);
+    };
+
+    document.getElementById("btnAgregarEp").onclick = () => {
+      const nextNum = episodiosDraft.length + 1;
+      const prefijo = obtenerPrefijoEpisodio();
+      episodiosDraft.push({
+        num: nextNum,
+        titulo: `${prefijo} ${nextNum}`,
+        url: "",
+        duracion: Number(document.getElementById("inpDur").value) || 3360
+      });
+      renderEpisodiosDraft();
+      actualizarSalida();
+    };
+
+    document.getElementById("btnLimpiarEp").onclick = () => {
+      const prefijo = obtenerPrefijoEpisodio();
+      episodiosDraft = [{
+        num: 1,
+        titulo: `${prefijo} 1`,
+        url: "",
+        duracion: Number(document.getElementById("inpDur").value) || 3360
+      }];
+      document.getElementById("inpLoteEpisodios").value = "";
+      renderEpisodiosDraft();
+      actualizarSalida();
+      mostrarAviso("Lista de episodios reiniciada");
     };
 
     document.getElementById("btnGuardarItem").onclick = () => {
@@ -531,7 +603,7 @@
       mostrarAviso("Copiado");
     };
 
-    ["inpTitulo", "inpCat", "inpImg", "inpDur", "inpDesc", "inpUrlPeli", "inpTemporada", "inpSaga"].forEach((id) => {
+    ["inpTitulo", "inpCat", "inpImg", "inpDur", "inpDesc", "inpUrlPeli", "inpTemporada", "inpSaga", "inpPrefijoEp"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.addEventListener("input", actualizarSalida);
     });

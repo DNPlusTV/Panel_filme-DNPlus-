@@ -121,6 +121,11 @@
       font-size: 0.88rem;
       outline: none;
     }
+    input[type="file"] {
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      color: #e2e8f0;
+    }
     textarea {
       min-height: 68px;
       resize: vertical;
@@ -242,8 +247,8 @@
   <div class="app">
     <div class="top-bar">
       <div>
-        <div class="top-title">Panel DNPlus Filme (Series, Movies, Trailler y Cine)</div>
-        <div class="top-sub">Carga de listas M3U, temporadas y episodios hacia Inicio.html</div>
+        <div class="top-title">Panel DNPlus Filme</div>
+        <div class="top-sub">Subida de archivos M3U, temporadas y episodios hacia Inicio.html</div>
       </div>
       <span class="badge-edit" id="badgeModoEdicion" style="display:none;">Editando guardado</span>
     </div>
@@ -262,10 +267,17 @@
         <div class="field">
           <label for="inpCat">Categoría</label>
           <select id="inpCat">
-            <option value="series" selected>Series</option>
-            <option value="movies">Movies</option>
-            <option value="trailler">Trailler</option>
+            <option value="películas">Películas</option>
+            <option value="seríes" selected>Seríes</option>
+            <option value="acción">Acción</option>
+            <option value="terror">Terror</option>
+            <option value="novelas">Novelas</option>
+            <option value="drama">Drama</option>
+            <option value="comedia">Comedia</option>
+            <option value="animados">Animados</option>
             <option value="cine">Cine</option>
+            <option value="trailler">Trailler</option>
+            <option value="general">General</option>
           </select>
         </div>
       </div>
@@ -293,7 +305,12 @@
         </div>
 
         <div class="field">
-          <label for="inpM3uCatalogoRaw">Pegar lista #EXTM3U / .m3u para importar varios títulos a la categoría elegida</label>
+          <label for="fileM3uCatalogo">Elegir archivo .m3u / .m3u8 para importar varios títulos</label>
+          <input type="file" id="fileM3uCatalogo" accept=".m3u,.m3u8,text/plain,application/x-mpegurl,application/vnd.apple.mpegurl" />
+        </div>
+
+        <div class="field">
+          <label for="inpM3uCatalogoRaw">O pegar lista #EXTM3U / .m3u para importar varios títulos a la categoría elegida</label>
           <textarea id="inpM3uCatalogoRaw" placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-logo=&quot;https://...&quot;,Título 1&#10;https://.../video1.m3u8&#10;#EXTINF:-1 tvg-logo=&quot;https://...&quot;,Título 2&#10;https://.../video2.mp4"></textarea>
         </div>
 
@@ -327,7 +344,12 @@
         </div>
 
         <div class="field">
-          <label for="inpM3uRaw">Pegar lista #EXTM3U / .m3u de episodios (o links .m3u8 / .mp4 uno por línea)</label>
+          <label for="fileM3uSerie">Elegir archivo .m3u / .m3u8 de episodios</label>
+          <input type="file" id="fileM3uSerie" accept=".m3u,.m3u8,text/plain,application/x-mpegurl,application/vnd.apple.mpegurl" />
+        </div>
+
+        <div class="field">
+          <label for="inpM3uRaw">O pegar lista #EXTM3U / .m3u de episodios (o links .m3u8 / .mp4 uno por línea)</label>
           <textarea id="inpM3uRaw" placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-logo=&quot;https://i.imgur.com/XR4Qq5x.jpeg&quot; group-title=&quot;Selena - Temporada 1&quot;,Selena S01 E01&#10;https://cdn.jwplayer.com/manifests/NbFlkd6R.m3u8"></textarea>
         </div>
 
@@ -376,7 +398,19 @@
     const INICIO_URL = "https://dnplustv.github.io/DNPlus-TV-S-per-/Inicio.html";
     const ANIMADOS_JSON_URL = "https://dnplustv.github.io/DNPlus-TV-S-per-/animados_tv.json";
 
-    const CATEGORIAS_PERMITIDAS = ["series", "movies", "trailler", "cine"];
+    const CATEGORIAS_PERMITIDAS = [
+      "películas",
+      "seríes",
+      "acción",
+      "terror",
+      "novelas",
+      "drama",
+      "comedia",
+      "animados",
+      "cine",
+      "trailler",
+      "general"
+    ];
 
     const filmeChannel = (typeof BroadcastChannel !== "undefined")
       ? new BroadcastChannel("dnplus_filme_canal_v1")
@@ -408,11 +442,12 @@
 
     function normalizarCategoria(rawCat) {
       const limpia = String(rawCat || "").trim().toLowerCase();
+      if (limpia === "pelicula" || limpia === "peliculas" || limpia === "movies") return "películas";
+      if (limpia === "serie" || limpia === "series") return "seríes";
+      if (limpia === "accion") return "acción";
       if (limpia === "trailer" || limpia === "trailler-dnplus-pelis") return "trailler";
-      if (limpia === "movie" || limpia === "pelicula" || limpia === "peliculas") return "movies";
-      if (limpia === "serie") return "series";
       if (CATEGORIAS_PERMITIDAS.includes(limpia)) return limpia;
-      return "series";
+      return "general";
     }
 
     function normalizarUrlImagen(rawImg) {
@@ -507,6 +542,17 @@
       }
 
       return { items, portadaEncontrada, grupoDetectado };
+    }
+
+    function leerArchivoM3u(file, callback) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const contenido = String(ev.target?.result || "");
+        callback(contenido, file.name);
+      };
+      reader.onerror = () => mostrarAviso("No se pudo leer el archivo M3U");
+      reader.readAsText(file, "utf-8");
     }
 
     function actualizarEstadoEdicion() {
@@ -841,6 +887,45 @@
       window.location.href = `${INICIO_URL}?${params.toString()}`;
     }
 
+    document.getElementById("fileM3uCatalogo").addEventListener("change", (ev) => {
+      const file = ev.target.files?.[0];
+      leerArchivoM3u(file, (contenido, fileName) => {
+        document.getElementById("inpM3uCatalogoRaw").value = contenido;
+        if (!document.getElementById("inpTitulo").value.trim() && fileName) {
+          document.getElementById("inpTitulo").value = fileName.replace(/\.(m3u8?|txt)$/i, "");
+        }
+        actualizarSalida();
+        mostrarAviso(`Archivo "${fileName}" cargado`);
+      });
+    });
+
+    document.getElementById("fileM3uSerie").addEventListener("change", (ev) => {
+      const file = ev.target.files?.[0];
+      leerArchivoM3u(file, (contenido, fileName) => {
+        document.getElementById("inpM3uRaw").value = contenido;
+        if (!document.getElementById("inpTitulo").value.trim() && fileName) {
+          document.getElementById("inpTitulo").value = fileName.replace(/\.(m3u8?|txt)$/i, "");
+        }
+        const durBase = Number(document.getElementById("inpDur").value) || 3360;
+        const filtroGrupo = document.getElementById("inpFiltroGrupoM3u").value.trim();
+        const sagaInput = document.getElementById("inpSaga").value.trim();
+        const tempBase = Number(document.getElementById("inpTemporada").value) || 1;
+        const res = parsearExtM3u(contenido, durBase, filtroGrupo, sagaInput, tempBase);
+        if (res.items.length) {
+          if (!sagaInput && res.grupoDetectado) {
+            document.getElementById("inpSaga").value = res.grupoDetectado;
+          }
+          if (!document.getElementById("inpImg").value.trim() && res.portadaEncontrada) {
+            document.getElementById("inpImg").value = normalizarUrlImagen(res.portadaEncontrada);
+          }
+          episodiosDraft = res.items;
+          renderEpisodiosDraft();
+        }
+        actualizarSalida();
+        mostrarAviso(`Archivo "${fileName}" importado`);
+      });
+    });
+
     document.getElementById("btnImportarCatalogoM3u").onclick = () => {
       const rawM3u = document.getElementById("inpM3uCatalogoRaw").value;
       const catElegida = normalizarCategoria(document.getElementById("inpCat").value);
@@ -874,6 +959,7 @@
 
     document.getElementById("btnLimpiarCatalogoM3u").onclick = () => {
       document.getElementById("inpM3uCatalogoRaw").value = "";
+      document.getElementById("fileM3uCatalogo").value = "";
       mostrarAviso("Caja M3U limpia");
     };
 
@@ -976,6 +1062,7 @@
         temporada: Number(document.getElementById("inpTemporada").value) || 1
       }];
       document.getElementById("inpM3uRaw").value = "";
+      document.getElementById("fileM3uSerie").value = "";
       renderEpisodiosDraft();
       actualizarSalida();
       mostrarAviso("Lista de episodios reiniciada");

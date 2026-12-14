@@ -15,6 +15,7 @@
       --cyan: #38bdf8;
       --blue: #2563eb;
       --ok: #22c55e;
+      --warn: #f59e0b;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -44,6 +45,20 @@
       font-size: 1rem;
       font-weight: 900;
       color: var(--cyan);
+    }
+    .top-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .badge-edit {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fcd34d;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      white-space: nowrap;
     }
     .mode-switch {
       display: flex;
@@ -78,8 +93,13 @@
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
     @media (max-width: 600px) {
-      .grid-2 { grid-template-columns: 1fr; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
     }
     .field {
       margin-bottom: 10px;
@@ -153,6 +173,11 @@
       border-color: rgba(34, 197, 94, 0.5);
       color: #86efac;
     }
+    .btn-warn {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+    }
     .btn-danger {
       background: rgba(239, 68, 68, 0.14);
       border-color: rgba(239, 68, 68, 0.45);
@@ -216,8 +241,11 @@
 <body>
   <div class="app">
     <div class="top-bar">
-      <span class="top-title">Panel DNPlus Filme (Películas y Series)</span>
-      <a href="https://dnplustv.github.io/DNPlus-TV-S-per-/Inicio.html" class="btn" style="text-decoration:none;">Abrir Inicio.html</a>
+      <div>
+        <div class="top-title">Panel DNPlus Filme (Películas y Series)</div>
+        <div class="top-sub">Edición por temporada y episodio · #EXTM3U / .m3u para Inicio.html</div>
+      </div>
+      <span class="badge-edit" id="badgeModoEdicion" style="display:none;">Editando guardado</span>
     </div>
 
     <div class="mode-switch">
@@ -228,8 +256,8 @@
     <div class="card">
       <div class="grid-2">
         <div class="field">
-          <label for="inpTitulo">Título</label>
-          <input type="text" id="inpTitulo" placeholder="Ej: Idiocracia o Violetta" />
+          <label for="inpTitulo">Título / Colección</label>
+          <input type="text" id="inpTitulo" placeholder="Ej: Tintín, Mr. Bean o Violetta" />
         </div>
         <div class="field">
           <label for="inpCat">Categoría</label>
@@ -239,6 +267,9 @@
             <option value="comedia" selected>Comedia</option>
             <option value="drama">Drama</option>
             <option value="animados">Animados</option>
+            <option value="cine-y-series">Cine y series</option>
+            <option value="novelas">Novelas</option>
+            <option value="trailer-dnplus-pelis">Trailler DNPlus pelis</option>
           </select>
         </div>
       </div>
@@ -267,13 +298,13 @@
         </div>
       </div>
 
-      <!-- MODO SERIE: TEMPORADAS Y EPISODIOS -->
+      <!-- MODO SERIE: TEMPORADAS, GRUPO Y LISTA EXTM3U / M3U -->
       <div class="serie-box" id="boxSerie">
         <div class="grid-2">
           <div class="field">
-            <label for="inpTemporada">Temporada</label>
+            <label for="inpTemporada">Temporada activa</label>
             <select id="inpTemporada">
-              <option value="1">Temporada 1</option>
+              <option value="1" selected>Temporada 1</option>
               <option value="2">Temporada 2</option>
               <option value="3">Temporada 3</option>
               <option value="4">Temporada 4</option>
@@ -281,8 +312,8 @@
             </select>
           </div>
           <div class="field">
-            <label for="inpSaga">Nombre de Saga / Colección</label>
-            <input type="text" id="inpSaga" placeholder="Ej: serie-temporadas" />
+            <label for="inpSaga">Grupo / Saga (`group`)</label>
+            <input type="text" id="inpSaga" placeholder="Ej: Animados T1 o Tintin" />
           </div>
         </div>
 
@@ -292,12 +323,19 @@
         </div>
 
         <div class="field">
-          <label for="inpLoteEpisodios">Cargar 8, 10 o más episodios de una vez (1 link/ID por línea o separado por coma)</label>
-          <textarea id="inpLoteEpisodios" placeholder="Pegá acá 8, 10 o más links/IDs uno debajo del otro..."></textarea>
+          <label for="inpM3uRaw">Pegar lista #EXTM3U / .m3u completa (o links/IDs uno por línea)</label>
+          <textarea id="inpM3uRaw" placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-logo=&quot;https://...&quot; group-title=&quot;Grupo 1&quot;,Capítulo 1&#10;https://archive.org/.../ep1.mp4"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="inpFiltroGrupoM3u">Filtrar por Grupo (`group-title`) al importar M3U (opcional)</label>
+          <input type="text" id="inpFiltroGrupoM3u" placeholder="Dejá vacío para importar todo el grupo/lista" />
         </div>
 
         <div class="btn-row" style="margin-top:0; margin-bottom:10px;">
-          <button type="button" class="btn btn-primary" id="btnGenerarLoteEp">Generar episodios de una vez</button>
+          <button type="button" class="btn btn-primary" id="btnImportarM3u">Importar #EXTM3U / M3U</button>
+          <button type="button" class="btn" id="btnGenerarLoteEp">Generar por links/IDs</button>
+          <button type="button" class="btn btn-warn" id="btnAplicarTempTodos">Aplicar Temp y Grupo a todos</button>
           <button type="button" class="btn" id="btnAgregarEp">+ Agregar 1 Episodio</button>
           <button type="button" class="btn btn-danger" id="btnLimpiarEp" style="padding:9px 12px; font-size:0.82rem;">Limpiar lista</button>
         </div>
@@ -307,8 +345,9 @@
 
       <div class="btn-row">
         <button type="button" class="btn btn-primary" id="btnGuardarItem">Guardar en Panel</button>
-        <button type="button" class="btn btn-ok" id="btnEnviarInicio">Enviar a Inicio.html</button>
-        <button type="button" class="btn" id="btnCargarAnimadosJson">Cargar animados_tv.json</button>
+        <button type="button" class="btn btn-warn" id="btnCancelarEdicion" style="display:none;">Cancelar edición</button>
+        <button type="button" class="btn btn-ok" id="btnEnviarInicio">Cargar y enviar a Inicio.html</button>
+        <button type="button" class="btn" id="btnCargarAnimadosJson">Cargar animadostv.json</button>
         <button type="button" class="btn" id="btnCopiarCodigo">Copiar JSON / Código</button>
       </div>
     </div>
@@ -319,7 +358,7 @@
     </div>
 
     <div class="card">
-      <label for="txtSalida">Salida lista para copiar o descargar</label>
+      <label for="txtSalida">Salida JSON lista para copiar o subir al repo</label>
       <textarea id="txtSalida" class="code-out" readonly></textarea>
     </div>
   </div>
@@ -331,8 +370,9 @@
     const INICIO_URL = "https://dnplustv.github.io/DNPlus-TV-S-per-/Inicio.html";
     const ANIMADOS_JSON_URL = "https://dnplustv.github.io/DNPlus-TV-S-per-/animados_tv.json";
     let tipoActual = "pelicula";
+    let editIndex = -1;
     let episodiosDraft = [
-      { num: 1, titulo: "Episodio 1", url: "", duracion: 3360 }
+      { num: 1, titulo: "Episodio 1", url: "", duracion: 3360, group: "", temporada: 1 }
     ];
 
     const btnModoPeli = document.getElementById("btnModoPeli");
@@ -343,6 +383,9 @@
     const listaGuardadosEl = document.getElementById("listaGuardados");
     const txtSalida = document.getElementById("txtSalida");
     const toastEl = document.getElementById("toast");
+    const badgeEdicion = document.getElementById("badgeModoEdicion");
+    const btnGuardarItem = document.getElementById("btnGuardarItem");
+    const btnCancelarEdicion = document.getElementById("btnCancelarEdicion");
 
     function mostrarAviso(msg) {
       toastEl.textContent = msg;
@@ -363,18 +406,84 @@
       return raw || "Episodio";
     }
 
-    function parsearLoteEpisodios(textoRaw, durDefault, prefijo) {
+    function parsearLoteEpisodios(textoRaw, durDefault, prefijo, grupoDefault, tempDefault) {
       const partes = String(textoRaw || "")
         .split(/[\n,]+/)
         .map((p) => p.trim())
-        .filter(Boolean);
+        .filter((p) => p && !p.startsWith("#"));
 
       return partes.map((urlItem, idx) => ({
         num: idx + 1,
         titulo: `${prefijo} ${idx + 1}`,
         url: urlItem,
-        duracion: Number(durDefault) || 3360
+        duracion: Number(durDefault) || 3360,
+        group: grupoDefault || "",
+        temporada: Number(tempDefault) || 1
       }));
+    }
+
+    function parsearExtM3u(textoM3u, durDefault, grupoFiltro, grupoFallback, tempDefault) {
+      const lineas = String(textoM3u || "")
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      const items = [];
+      let metaActual = null;
+      let portadaEncontrada = "";
+      let grupoDetectado = "";
+
+      for (const linea of lineas) {
+        if (linea.toUpperCase().startsWith("#EXTM3U")) continue;
+
+        if (linea.toUpperCase().startsWith("#EXTINF:")) {
+          const logoMatch = linea.match(/tvg-logo=["']([^"']*)["']/i);
+          const groupMatch = linea.match(/group-title=["']([^"']*)["']/i);
+          const comaIdx = linea.lastIndexOf(",");
+          const tituloExtraido = comaIdx >= 0 ? linea.slice(comaIdx + 1).trim() : "";
+
+          const grp = (groupMatch ? groupMatch[1].trim() : "") || grupoFallback || "";
+          const logo = logoMatch ? logoMatch[1].trim() : "";
+          if (!portadaEncontrada && logo) portadaEncontrada = logo;
+          if (!grupoDetectado && grp) grupoDetectado = grp;
+
+          metaActual = {
+            titulo: tituloExtraido,
+            group: grp,
+            img: logo
+          };
+          continue;
+        }
+
+        if (linea.startsWith("#")) continue;
+
+        const grpFinal = (metaActual && metaActual.group) || grupoFallback || "";
+        if (grupoFiltro && grpFinal.toLowerCase() !== grupoFiltro.toLowerCase()) {
+          metaActual = null;
+          continue;
+        }
+
+        const idx = items.length + 1;
+        items.push({
+          num: idx,
+          titulo: (metaActual && metaActual.titulo) || `${obtenerPrefijoEpisodio()} ${idx}`,
+          url: linea,
+          duracion: Number(durDefault) || 3360,
+          group: grpFinal,
+          temporada: Number(tempDefault) || 1,
+          img: (metaActual && metaActual.img) || ""
+        });
+        metaActual = null;
+      }
+
+      return { items, portadaEncontrada, grupoDetectado };
+    }
+
+    function actualizarEstadoEdicion() {
+      const editando = editIndex >= 0;
+      badgeEdicion.style.display = editando ? "inline-block" : "none";
+      btnCancelarEdicion.style.display = editando ? "inline-block" : "none";
+      btnGuardarItem.textContent = editando ? "Actualizar guardado" : "Guardar en Panel";
     }
 
     function setTipo(tipo) {
@@ -389,27 +498,44 @@
 
     function renderEpisodiosDraft() {
       listaEpEl.innerHTML = "";
+      const tempGeneral = Number(document.getElementById("inpTemporada")?.value) || 1;
+      const grpGeneral = document.getElementById("inpSaga")?.value.trim() || "";
+
       episodiosDraft.forEach((ep, idx) => {
+        const epTemp = Number(ep.temporada) || tempGeneral;
+        const epGrp = ep.group !== undefined && ep.group !== "" ? ep.group : grpGeneral;
         const div = document.createElement("div");
         div.className = "ep-item";
         div.innerHTML = `
           <div class="ep-top">
-            <span>Episodio ${idx + 1}</span>
+            <span>Episodio ${idx + 1} · T${epTemp}${epGrp ? " · " + epGrp : ""}</span>
             ${episodiosDraft.length > 1 ? `<button type="button" class="btn btn-danger" data-del="${idx}">Quitar</button>` : ""}
           </div>
-          <div class="grid-2">
+          <div class="grid-3">
             <div class="field" style="margin-bottom:6px;">
               <label>Título del episodio</label>
               <input type="text" data-ep-titulo="${idx}" value="${ep.titulo}" placeholder="Ej: Capítulo 1" />
+            </div>
+            <div class="field" style="margin-bottom:6px;">
+              <label>Temporada</label>
+              <select data-ep-temp="${idx}">
+                ${[1, 2, 3, 4, 5].map((t) => `<option value="${t}" ${epTemp === t ? "selected" : ""}>Temp ${t}</option>`).join("")}
+              </select>
             </div>
             <div class="field" style="margin-bottom:6px;">
               <label>Duración (seg)</label>
               <input type="number" data-ep-dur="${idx}" value="${ep.duracion || 3360}" min="1" />
             </div>
           </div>
-          <div class="field" style="margin-bottom:0;">
-            <label>Link / ID YouTube o .m3u8 / .mp4 / .mkv</label>
-            <input type="text" data-ep-url="${idx}" value="${ep.url}" placeholder="ID YouTube o URL del episodio" />
+          <div class="grid-2">
+            <div class="field" style="margin-bottom:0;">
+              <label>Grupo del episodio</label>
+              <input type="text" data-ep-group="${idx}" value="${epGrp}" placeholder="Grupo o saga" />
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>Link / ID YouTube o .m3u8 / .mp4 / .mkv</label>
+              <input type="text" data-ep-url="${idx}" value="${ep.url}" placeholder="ID YouTube o URL del episodio" />
+            </div>
           </div>
         `;
         listaEpEl.appendChild(div);
@@ -418,8 +544,18 @@
       listaEpEl.querySelectorAll("[data-ep-titulo]").forEach((inp) => {
         inp.oninput = () => { episodiosDraft[inp.dataset.epTitulo].titulo = inp.value; actualizarSalida(); };
       });
+      listaEpEl.querySelectorAll("[data-ep-temp]").forEach((sel) => {
+        sel.onchange = () => {
+          episodiosDraft[sel.dataset.epTemp].temporada = Number(sel.value) || 1;
+          renderEpisodiosDraft();
+          actualizarSalida();
+        };
+      });
       listaEpEl.querySelectorAll("[data-ep-dur]").forEach((inp) => {
         inp.oninput = () => { episodiosDraft[inp.dataset.epDur].duracion = Number(inp.value) || 3360; actualizarSalida(); };
+      });
+      listaEpEl.querySelectorAll("[data-ep-group]").forEach((inp) => {
+        inp.oninput = () => { episodiosDraft[inp.dataset.epGroup].group = inp.value; actualizarSalida(); };
       });
       listaEpEl.querySelectorAll("[data-ep-url]").forEach((inp) => {
         inp.oninput = () => { episodiosDraft[inp.dataset.epUrl].url = inp.value.trim(); actualizarSalida(); };
@@ -463,7 +599,9 @@
           titulo: e.titulo.trim() || `${prefijo} ${i + 1}`,
           url: (e.url || "").trim(),
           duracion: Number(e.duracion) || duracion,
-          format: detectarFormato(e.url)
+          format: detectarFormato(e.url),
+          group: e.group || saga,
+          temporada: Number(e.temporada) || temporada
         }));
         const primerUrl = eps[0] ? eps[0].url : "";
         return {
@@ -497,6 +635,51 @@
       };
     }
 
+    function cargarItemParaEditar(item, idx) {
+      editIndex = idx;
+      actualizarEstadoEdicion();
+      document.getElementById("inpTitulo").value = item.titulo || "";
+      document.getElementById("inpCat").value = item.cat || "comedia";
+      document.getElementById("inpImg").value = item.img || "";
+      document.getElementById("inpDur").value = item.duracion || 3360;
+      document.getElementById("inpDesc").value = item.descripcion || "";
+
+      if (item.tipo === "serie") {
+        document.getElementById("inpTemporada").value = String(item.temporada || 1);
+        document.getElementById("inpSaga").value = item.group || item.saga || "";
+        episodiosDraft = (item.episodios && item.episodios.length ? item.episodios : [{
+          num: 1,
+          titulo: "Episodio 1",
+          url: item.url || "",
+          duracion: item.duracion || 3360,
+          group: item.group || item.saga || "",
+          temporada: item.temporada || 1
+        }]).map((e, i) => ({
+          num: i + 1,
+          titulo: e.titulo || `Episodio ${i + 1}`,
+          url: e.url || "",
+          duracion: Number(e.duracion) || Number(item.duracion) || 3360,
+          group: e.group || item.group || item.saga || "",
+          temporada: Number(e.temporada) || Number(item.temporada) || 1
+        }));
+        setTipo("serie");
+      } else {
+        document.getElementById("inpUrlPeli").value = item.url || "";
+        setTipo("pelicula");
+      }
+
+      actualizarSalida();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      mostrarAviso(`Editando "${item.titulo || "ítem"}"`);
+    }
+
+    function cancelarEdicion() {
+      editIndex = -1;
+      actualizarEstadoEdicion();
+      actualizarSalida();
+      mostrarAviso("Edición cancelada");
+    }
+
     function actualizarSalida() {
       const guardados = leerGuardados();
       const actual = construirItemActual();
@@ -514,8 +697,9 @@
       items.forEach((it, i) => {
         const row = document.createElement("div");
         row.className = "list-item";
+        const grpLabel = it.group || it.saga ? ` · Grupo: ${it.group || it.saga}` : "";
         const detalle = it.tipo === "serie"
-          ? `Serie · Temp ${it.temporada || 1} · ${(it.episodios || []).length} ep.`
+          ? `Serie · Temp ${it.temporada || 1} · ${(it.episodios || []).length} ep.${grpLabel}`
           : `Película · ${it.cat} · ${it.format || detectarFormato(it.url)}`;
         row.innerHTML = `
           <div class="list-meta">
@@ -523,19 +707,33 @@
             <div class="list-sub">${detalle}</div>
           </div>
           <div class="btn-row" style="margin-top:0;">
-            <button type="button" class="btn btn-ok" data-send="${i}" style="padding:6px 10px; font-size:0.78rem;">Enviar</button>
+            <button type="button" class="btn btn-warn" data-edit="${i}" style="padding:6px 10px; font-size:0.78rem;">Editar</button>
+            <button type="button" class="btn btn-ok" data-send="${i}" style="padding:6px 10px; font-size:0.78rem;">Cargar y enviar</button>
             <button type="button" class="btn btn-danger" data-remove="${i}">Borrar</button>
           </div>
         `;
         listaGuardadosEl.appendChild(row);
       });
 
+      listaGuardadosEl.querySelectorAll("[data-edit]").forEach((btn) => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.edit);
+          cargarItemParaEditar(items[i], i);
+        };
+      });
       listaGuardadosEl.querySelectorAll("[data-send]").forEach((btn) => {
         btn.onclick = () => enviarAInicio(items[Number(btn.dataset.send)]);
       });
       listaGuardadosEl.querySelectorAll("[data-remove]").forEach((btn) => {
         btn.onclick = () => {
-          items.splice(Number(btn.dataset.remove), 1);
+          const remIdx = Number(btn.dataset.remove);
+          items.splice(remIdx, 1);
+          if (editIndex === remIdx) {
+            editIndex = -1;
+            actualizarEstadoEdicion();
+          } else if (editIndex > remIdx) {
+            editIndex -= 1;
+          }
           guardarLista(items);
         };
       });
@@ -555,11 +753,51 @@
         dur: String(objetivo.duracion || 3360),
         fmt: objetivo.format || detectarFormato(urlDestino),
         group: objetivo.group || objetivo.saga || "",
+        temp: String(objetivo.temporada || 1),
         img: objetivo.img || "",
         desc: objetivo.descripcion || ""
       });
       window.location.href = `${INICIO_URL}?${params.toString()}`;
     }
+
+    document.getElementById("btnImportarM3u").onclick = () => {
+      const rawM3u = document.getElementById("inpM3uRaw").value;
+      const durBase = Number(document.getElementById("inpDur").value) || 3360;
+      const filtroGrupo = document.getElementById("inpFiltroGrupoM3u").value.trim();
+      const sagaInput = document.getElementById("inpSaga").value.trim();
+      const tempBase = Number(document.getElementById("inpTemporada").value) || 1;
+
+      const res = parsearExtM3u(rawM3u, durBase, filtroGrupo, sagaInput, tempBase);
+      if (!res.items.length) {
+        mostrarAviso("No se encontraron enlaces válidos en la lista M3U");
+        return;
+      }
+
+      if (!sagaInput && res.grupoDetectado) {
+        document.getElementById("inpSaga").value = res.grupoDetectado;
+      }
+      if (!document.getElementById("inpImg").value.trim() && res.portadaEncontrada) {
+        document.getElementById("inpImg").value = res.portadaEncontrada;
+      }
+
+      episodiosDraft = res.items;
+      renderEpisodiosDraft();
+      actualizarSalida();
+      mostrarAviso(`Importados ${res.items.length} episodios desde M3U`);
+    };
+
+    document.getElementById("btnAplicarTempTodos").onclick = () => {
+      const tempNueva = Number(document.getElementById("inpTemporada").value) || 1;
+      const grpNuevo = document.getElementById("inpSaga").value.trim();
+      episodiosDraft = episodiosDraft.map((ep) => ({
+        ...ep,
+        temporada: tempNueva,
+        group: grpNuevo || ep.group || ""
+      }));
+      renderEpisodiosDraft();
+      actualizarSalida();
+      mostrarAviso(`Aplicada Temporada ${tempNueva} a todos los episodios`);
+    };
 
     document.getElementById("btnCargarAnimadosJson").onclick = async () => {
       try {
@@ -569,7 +807,7 @@
         txtSalida.value = JSON.stringify(data, null, 2);
         mostrarAviso(`Cargados ${Array.isArray(data) ? data.length : 0} animados`);
       } catch (e) {
-        mostrarAviso("No se pudo leer animados_tv.json aún");
+        mostrarAviso("No se pudo leer animadostv.json aún");
       }
     };
 
@@ -577,10 +815,12 @@
     btnModoSerie.onclick = () => { setTipo("serie"); actualizarSalida(); };
 
     document.getElementById("btnGenerarLoteEp").onclick = () => {
-      const loteRaw = document.getElementById("inpLoteEpisodios").value;
+      const loteRaw = document.getElementById("inpM3uRaw").value;
       const durBase = Number(document.getElementById("inpDur").value) || 3360;
       const prefijo = obtenerPrefijoEpisodio();
-      const generados = parsearLoteEpisodios(loteRaw, durBase, prefijo);
+      const grupoActual = document.getElementById("inpSaga").value.trim();
+      const tempActual = Number(document.getElementById("inpTemporada").value) || 1;
+      const generados = parsearLoteEpisodios(loteRaw, durBase, prefijo, grupoActual, tempActual);
 
       if (!generados.length) {
         mostrarAviso("Pegá al menos 1 link o ID");
@@ -600,7 +840,9 @@
         num: nextNum,
         titulo: `${prefijo} ${nextNum}`,
         url: "",
-        duracion: Number(document.getElementById("inpDur").value) || 3360
+        duracion: Number(document.getElementById("inpDur").value) || 3360,
+        group: document.getElementById("inpSaga").value.trim(),
+        temporada: Number(document.getElementById("inpTemporada").value) || 1
       });
       renderEpisodiosDraft();
       actualizarSalida();
@@ -612,20 +854,33 @@
         num: 1,
         titulo: `${prefijo} 1`,
         url: "",
-        duracion: Number(document.getElementById("inpDur").value) || 3360
+        duracion: Number(document.getElementById("inpDur").value) || 3360,
+        group: document.getElementById("inpSaga").value.trim(),
+        temporada: Number(document.getElementById("inpTemporada").value) || 1
       }];
-      document.getElementById("inpLoteEpisodios").value = "";
+      document.getElementById("inpM3uRaw").value = "";
       renderEpisodiosDraft();
       actualizarSalida();
       mostrarAviso("Lista de episodios reiniciada");
     };
 
-    document.getElementById("btnGuardarItem").onclick = () => {
+    btnGuardarItem.onclick = () => {
       const items = leerGuardados();
-      items.unshift(construirItemActual());
-      guardarLista(items);
-      mostrarAviso("Guardado en el panel");
+      const nuevo = construirItemActual();
+      if (editIndex >= 0 && items[editIndex]) {
+        items[editIndex] = nuevo;
+        editIndex = -1;
+        actualizarEstadoEdicion();
+        guardarLista(items);
+        mostrarAviso("Guardado actualizado");
+      } else {
+        items.unshift(nuevo);
+        guardarLista(items);
+        mostrarAviso("Guardado en el panel");
+      }
     };
+
+    btnCancelarEdicion.onclick = cancelarEdicion;
 
     document.getElementById("btnEnviarInicio").onclick = () => enviarAInicio();
 
@@ -640,6 +895,7 @@
       if (el) el.addEventListener("input", actualizarSalida);
     });
 
+    actualizarEstadoEdicion();
     renderEpisodiosDraft();
     renderGuardados();
     actualizarSalida();

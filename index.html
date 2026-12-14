@@ -242,14 +242,14 @@
   <div class="app">
     <div class="top-bar">
       <div>
-        <div class="top-title">Panel DNPlus Filme (Películas y Series)</div>
-        <div class="top-sub">Envío de películas, temporadas y episodios a Inicio.html</div>
+        <div class="top-title">Panel DNPlus Filme (Series, Movies, Trailler y Cine)</div>
+        <div class="top-sub">Carga de listas M3U, temporadas y episodios hacia Inicio.html</div>
       </div>
       <span class="badge-edit" id="badgeModoEdicion" style="display:none;">Editando guardado</span>
     </div>
 
     <div class="mode-switch">
-      <button type="button" class="mode-btn active" id="btnModoPeli">🎬 Película</button>
+      <button type="button" class="mode-btn active" id="btnModoPeli">🎬 Película / Título</button>
       <button type="button" class="mode-btn" id="btnModoSerie">📺 Serie (Temporadas y Episodios)</button>
     </div>
 
@@ -257,19 +257,15 @@
       <div class="grid-2">
         <div class="field">
           <label for="inpTitulo">Título / Colección</label>
-          <input type="text" id="inpTitulo" placeholder="Ej: Tintín, Mr. Bean o Violetta" />
+          <input type="text" id="inpTitulo" placeholder="Ej: Selena, Tintín o Estreno" />
         </div>
         <div class="field">
           <label for="inpCat">Categoría</label>
           <select id="inpCat">
-            <option value="accion">Acción</option>
-            <option value="terror">Terror</option>
-            <option value="comedia" selected>Comedia</option>
-            <option value="drama">Drama</option>
-            <option value="animados">Animados</option>
-            <option value="cine-y-series">Cine y series</option>
-            <option value="novelas">Novelas</option>
-            <option value="trailer-dnplus-pelis">Trailler DNPlus pelis</option>
+            <option value="series" selected>Series</option>
+            <option value="movies">Movies</option>
+            <option value="trailler">Trailler</option>
+            <option value="cine">Cine</option>
           </select>
         </div>
       </div>
@@ -277,7 +273,7 @@
       <div class="grid-2">
         <div class="field">
           <label for="inpImg">URL Portada (Imagen)</label>
-          <input type="text" id="inpImg" placeholder="https://..." />
+          <input type="text" id="inpImg" placeholder="https://i.imgur.com/XR4Qq5x.jpeg" />
         </div>
         <div class="field">
           <label for="inpDur">Duración por defecto (segundos, ej. 3360 = 56:00)</label>
@@ -292,8 +288,18 @@
 
       <div id="boxPeli">
         <div class="field">
-          <label for="inpUrlPeli">ID / Link de YouTube, .m3u8, .mp4 o .mkv</label>
-          <input type="text" id="inpUrlPeli" placeholder="Ej: 047tQSdtKxE o https://..." />
+          <label for="inpUrlPeli">Link .m3u8 o .mp4 (o código JWPlayer)</label>
+          <input type="text" id="inpUrlPeli" placeholder="Ej: https://cdn.jwplayer.com/manifests/NbFlkd6R.m3u8" />
+        </div>
+
+        <div class="field">
+          <label for="inpM3uCatalogoRaw">Pegar lista #EXTM3U / .m3u para importar varios títulos a la categoría elegida</label>
+          <textarea id="inpM3uCatalogoRaw" placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-logo=&quot;https://...&quot;,Título 1&#10;https://.../video1.m3u8&#10;#EXTINF:-1 tvg-logo=&quot;https://...&quot;,Título 2&#10;https://.../video2.mp4"></textarea>
+        </div>
+
+        <div class="btn-row" style="margin-top:0; margin-bottom:10px;">
+          <button type="button" class="btn btn-primary" id="btnImportarCatalogoM3u">Importar lista M3U a Guardados</button>
+          <button type="button" class="btn" id="btnLimpiarCatalogoM3u">Limpiar caja M3U</button>
         </div>
       </div>
 
@@ -311,28 +317,28 @@
           </div>
           <div class="field">
             <label for="inpSaga">Grupo / Saga (`group`)</label>
-            <input type="text" id="inpSaga" placeholder="Ej: Animados T1 o Tintin" />
+            <input type="text" id="inpSaga" placeholder="Ej: Selena - Temporada 1" />
           </div>
         </div>
 
         <div class="field">
           <label for="inpPrefijoEp">Prefijo del título de episodios (opcional)</label>
-          <input type="text" id="inpPrefijoEp" placeholder="Ej: Episodio (queda Episodio 1, Episodio 2...)" />
+          <input type="text" id="inpPrefijoEp" placeholder="Ej: S01 E (queda S01 E1, S01 E2...)" />
         </div>
 
         <div class="field">
-          <label for="inpM3uRaw">Pegar lista #EXTM3U / .m3u completa (o links/IDs uno por línea)</label>
-          <textarea id="inpM3uRaw" placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-logo=&quot;https://...&quot; group-title=&quot;Grupo 1&quot;,Capítulo 1&#10;https://archive.org/.../ep1.mp4"></textarea>
+          <label for="inpM3uRaw">Pegar lista #EXTM3U / .m3u de episodios (o links .m3u8 / .mp4 uno por línea)</label>
+          <textarea id="inpM3uRaw" placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-logo=&quot;https://i.imgur.com/XR4Qq5x.jpeg&quot; group-title=&quot;Selena - Temporada 1&quot;,Selena S01 E01&#10;https://cdn.jwplayer.com/manifests/NbFlkd6R.m3u8"></textarea>
         </div>
 
         <div class="field">
           <label for="inpFiltroGrupoM3u">Filtrar por Grupo (`group-title`) al importar M3U (opcional)</label>
-          <input type="text" id="inpFiltroGrupoM3u" placeholder="Dejá vacío para importar todo el grupo/lista" />
+          <input type="text" id="inpFiltroGrupoM3u" placeholder="Dejá vacío para importar toda la lista" />
         </div>
 
         <div class="btn-row" style="margin-top:0; margin-bottom:10px;">
           <button type="button" class="btn btn-primary" id="btnImportarM3u">Importar #EXTM3U / M3U</button>
-          <button type="button" class="btn" id="btnGenerarLoteEp">Generar por links/IDs</button>
+          <button type="button" class="btn" id="btnGenerarLoteEp">Generar por links</button>
           <button type="button" class="btn btn-warn" id="btnAplicarTempTodos">Aplicar Temp y Grupo a todos</button>
           <button type="button" class="btn" id="btnAgregarEp">+ Agregar 1 Episodio</button>
           <button type="button" class="btn btn-danger" id="btnLimpiarEp" style="padding:9px 12px; font-size:0.82rem;">Limpiar lista</button>
@@ -370,6 +376,8 @@
     const INICIO_URL = "https://dnplustv.github.io/DNPlus-TV-S-per-/Inicio.html";
     const ANIMADOS_JSON_URL = "https://dnplustv.github.io/DNPlus-TV-S-per-/animados_tv.json";
 
+    const CATEGORIAS_PERMITIDAS = ["series", "movies", "trailler", "cine"];
+
     const filmeChannel = (typeof BroadcastChannel !== "undefined")
       ? new BroadcastChannel("dnplus_filme_canal_v1")
       : null;
@@ -398,9 +406,18 @@
       setTimeout(() => toastEl.classList.remove("show"), 1800);
     }
 
+    function normalizarCategoria(rawCat) {
+      const limpia = String(rawCat || "").trim().toLowerCase();
+      if (limpia === "trailer" || limpia === "trailler-dnplus-pelis") return "trailler";
+      if (limpia === "movie" || limpia === "pelicula" || limpia === "peliculas") return "movies";
+      if (limpia === "serie") return "series";
+      if (CATEGORIAS_PERMITIDAS.includes(limpia)) return limpia;
+      return "series";
+    }
+
     function normalizarUrlImagen(rawImg) {
       const val = String(rawImg || "").trim();
-      if (!val) return "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=70";
+      if (!val) return "https://i.imgur.com/XR4Qq5x.jpeg";
       if (/^https?:\/\//i.test(val) || val.startsWith("data:")) return val;
       if (/^hancho-iptv\//i.test(val)) return `https://telechancho.github.io/${val}`;
       return `https://dnplustv.github.io/${val.replace(/^\/+/, "")}`;
@@ -527,7 +544,7 @@
           <div class="grid-3">
             <div class="field" style="margin-bottom:6px;">
               <label>Título del episodio</label>
-              <input type="text" data-ep-titulo="${idx}" value="${ep.titulo}" placeholder="Ej: Capítulo 1" />
+              <input type="text" data-ep-titulo="${idx}" value="${ep.titulo}" placeholder="Ej: S01 E01" />
             </div>
             <div class="field" style="margin-bottom:6px;">
               <label>Temporada</label>
@@ -546,8 +563,8 @@
               <input type="text" data-ep-group="${idx}" value="${epGrp}" placeholder="Grupo o saga" />
             </div>
             <div class="field" style="margin-bottom:0;">
-              <label>Link / ID YouTube o .m3u8 / .mp4 / .mkv</label>
-              <input type="text" data-ep-url="${idx}" value="${ep.url}" placeholder="ID YouTube o URL del episodio" />
+              <label>Link .m3u8 / .mp4 o código JWPlayer</label>
+              <input type="text" data-ep-url="${idx}" value="${ep.url}" placeholder="URL del episodio" />
             </div>
           </div>
         `;
@@ -584,7 +601,8 @@
 
     function leerGuardados() {
       try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        return Array.isArray(raw) ? raw.map((it) => ({ ...it, cat: normalizarCategoria(it.cat) })) : [];
       } catch (e) {
         return [];
       }
@@ -598,7 +616,7 @@
 
     function construirItemActual() {
       const titulo = document.getElementById("inpTitulo").value.trim() || "Sin título";
-      const cat = document.getElementById("inpCat").value;
+      const cat = normalizarCategoria(document.getElementById("inpCat").value);
       const img = normalizarUrlImagen(document.getElementById("inpImg").value);
       const duracion = Number(document.getElementById("inpDur").value) || 3360;
       const descripcion = document.getElementById("inpDesc").value.trim() || "Sin descripción disponible.";
@@ -653,7 +671,7 @@
       editIndex = idx;
       actualizarEstadoEdicion();
       document.getElementById("inpTitulo").value = item.titulo || "";
-      document.getElementById("inpCat").value = item.cat || "comedia";
+      document.getElementById("inpCat").value = normalizarCategoria(item.cat);
       document.getElementById("inpImg").value = item.img || "";
       document.getElementById("inpDur").value = item.duracion || 3360;
       document.getElementById("inpDesc").value = item.descripcion || "";
@@ -710,12 +728,13 @@
       }
 
       items.forEach((it, i) => {
+        const catLimpieza = normalizarCategoria(it.cat);
         const row = document.createElement("div");
         row.className = "list-item";
         const grpLabel = it.group || it.saga ? ` · Grupo: ${it.group || it.saga}` : "";
         const detalle = it.tipo === "serie"
           ? `Serie · Temp ${it.temporada || 1} · ${(it.episodios || []).length} ep.${grpLabel}`
-          : `Película · ${it.cat} · ${it.format || detectarFormato(it.url)}`;
+          : `Película · ${catLimpieza} · ${it.format || detectarFormato(it.url)}`;
         row.innerHTML = `
           <div class="list-meta">
             <div class="list-title">${it.titulo}</div>
@@ -758,12 +777,14 @@
       const objetivo = item || construirItemActual();
       const urlDestino = objetivo.url || (objetivo.episodios && objetivo.episodios[0] && objetivo.episodios[0].url) || "";
       if (!urlDestino) {
-        mostrarAviso("Cargá primero un ID/link de video");
+        mostrarAviso("Cargá primero un link .m3u8 / .mp4 o código");
         return;
       }
 
+      const catFinal = normalizarCategoria(objetivo.cat);
       const itemLimpio = {
         ...objetivo,
+        cat: catFinal,
         img: normalizarUrlImagen(objetivo.img),
         url: urlDestino,
         format: objetivo.format || detectarFormato(urlDestino),
@@ -809,7 +830,7 @@
       const params = new URLSearchParams({
         peli: urlDestino,
         titulo: itemLimpio.titulo,
-        cat: itemLimpio.cat || "comedia",
+        cat: catFinal,
         dur: String(itemLimpio.duracion || 3360),
         fmt: itemLimpio.format || detectarFormato(urlDestino),
         group: itemLimpio.group || itemLimpio.saga || "",
@@ -819,6 +840,42 @@
       });
       window.location.href = `${INICIO_URL}?${params.toString()}`;
     }
+
+    document.getElementById("btnImportarCatalogoM3u").onclick = () => {
+      const rawM3u = document.getElementById("inpM3uCatalogoRaw").value;
+      const catElegida = normalizarCategoria(document.getElementById("inpCat").value);
+      const durBase = Number(document.getElementById("inpDur").value) || 3360;
+      const descBase = document.getElementById("inpDesc").value.trim() || "Importado desde lista M3U.";
+      const imgBase = document.getElementById("inpImg").value.trim();
+
+      const res = parsearExtM3u(rawM3u, durBase, "", "", 1);
+      if (!res.items.length) {
+        mostrarAviso("No se encontraron enlaces válidos en la lista M3U");
+        return;
+      }
+
+      const guardados = leerGuardados();
+      const nuevosItems = res.items.map((entry, idx) => ({
+        tipo: "pelicula",
+        titulo: entry.titulo || `Título ${idx + 1}`,
+        cat: catElegida,
+        group: entry.group || "",
+        saga: entry.group || "",
+        duracion: entry.duracion || durBase,
+        format: detectarFormato(entry.url),
+        descripcion: descBase,
+        img: normalizarUrlImagen(entry.img || imgBase),
+        url: entry.url
+      }));
+
+      guardarLista([...nuevosItems, ...guardados]);
+      mostrarAviso(`Importados ${nuevosItems.length} títulos en ${catElegida.toUpperCase()}`);
+    };
+
+    document.getElementById("btnLimpiarCatalogoM3u").onclick = () => {
+      document.getElementById("inpM3uCatalogoRaw").value = "";
+      mostrarAviso("Caja M3U limpia");
+    };
 
     document.getElementById("btnImportarM3u").onclick = () => {
       const rawM3u = document.getElementById("inpM3uRaw").value;
@@ -883,7 +940,7 @@
       const generados = parsearLoteEpisodios(loteRaw, durBase, prefijo, grupoActual, tempActual);
 
       if (!generados.length) {
-        mostrarAviso("Pegá al menos 1 link o ID");
+        mostrarAviso("Pegá al menos 1 link o código");
         return;
       }
 

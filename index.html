@@ -243,7 +243,7 @@
     <div class="top-bar">
       <div>
         <div class="top-title">Panel DNPlus Filme (Películas y Series)</div>
-        <div class="top-sub">Edición por temporada y episodio · #EXTM3U / .m3u para Inicio.html</div>
+        <div class="top-sub">Envío de películas, temporadas y episodios a Inicio.html</div>
       </div>
       <span class="badge-edit" id="badgeModoEdicion" style="display:none;">Editando guardado</span>
     </div>
@@ -290,7 +290,6 @@
         <textarea id="inpDesc" placeholder="Descripción corta..."></textarea>
       </div>
 
-      <!-- MODO PELÍCULA -->
       <div id="boxPeli">
         <div class="field">
           <label for="inpUrlPeli">ID / Link de YouTube, .m3u8, .mp4 o .mkv</label>
@@ -298,7 +297,6 @@
         </div>
       </div>
 
-      <!-- MODO SERIE: TEMPORADAS, GRUPO Y LISTA EXTM3U / M3U -->
       <div class="serie-box" id="boxSerie">
         <div class="grid-2">
           <div class="field">
@@ -367,8 +365,15 @@
 
   <script>
     const STORAGE_KEY = "dnplus_panel_filme_items_v1";
+    const ENVIO_BRIDGE_KEY = "dnplus_filme_envio_bridge_v1";
+    const RECIBIDOS_VIEWER_KEY = "dnplus_filme_recibidos_v1";
     const INICIO_URL = "https://dnplustv.github.io/DNPlus-TV-S-per-/Inicio.html";
     const ANIMADOS_JSON_URL = "https://dnplustv.github.io/DNPlus-TV-S-per-/animados_tv.json";
+
+    const filmeChannel = (typeof BroadcastChannel !== "undefined")
+      ? new BroadcastChannel("dnplus_filme_canal_v1")
+      : null;
+
     let tipoActual = "pelicula";
     let editIndex = -1;
     let episodiosDraft = [
@@ -391,6 +396,14 @@
       toastEl.textContent = msg;
       toastEl.classList.add("show");
       setTimeout(() => toastEl.classList.remove("show"), 1800);
+    }
+
+    function normalizarUrlImagen(rawImg) {
+      const val = String(rawImg || "").trim();
+      if (!val) return "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=70";
+      if (/^https?:\/\//i.test(val) || val.startsWith("data:")) return val;
+      if (/^hancho-iptv\//i.test(val)) return `https://telechancho.github.io/${val}`;
+      return `https://dnplustv.github.io/${val.replace(/^\/+/, "")}`;
     }
 
     function detectarFormato(urlStr) {
@@ -586,7 +599,7 @@
     function construirItemActual() {
       const titulo = document.getElementById("inpTitulo").value.trim() || "Sin título";
       const cat = document.getElementById("inpCat").value;
-      const img = document.getElementById("inpImg").value.trim() || "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=70";
+      const img = normalizarUrlImagen(document.getElementById("inpImg").value);
       const duracion = Number(document.getElementById("inpDur").value) || 3360;
       const descripcion = document.getElementById("inpDesc").value.trim() || "Sin descripción disponible.";
 
@@ -601,7 +614,8 @@
           duracion: Number(e.duracion) || duracion,
           format: detectarFormato(e.url),
           group: e.group || saga,
-          temporada: Number(e.temporada) || temporada
+          temporada: Number(e.temporada) || temporada,
+          img: normalizarUrlImagen(e.img || img)
         }));
         const primerUrl = eps[0] ? eps[0].url : "";
         return {
@@ -660,7 +674,8 @@
           url: e.url || "",
           duracion: Number(e.duracion) || Number(item.duracion) || 3360,
           group: e.group || item.group || item.saga || "",
-          temporada: Number(e.temporada) || Number(item.temporada) || 1
+          temporada: Number(e.temporada) || Number(item.temporada) || 1,
+          img: e.img || item.img || ""
         }));
         setTipo("serie");
       } else {
@@ -746,16 +761,61 @@
         mostrarAviso("Cargá primero un ID/link de video");
         return;
       }
+
+      const itemLimpio = {
+        ...objetivo,
+        img: normalizarUrlImagen(objetivo.img),
+        url: urlDestino,
+        format: objetivo.format || detectarFormato(urlDestino),
+        temporada: Number(objetivo.temporada) || 1,
+        episodios: Array.isArray(objetivo.episodios)
+          ? objetivo.episodios.map((ep, idx) => ({
+              episodio: Number(ep.episodio) || idx + 1,
+              titulo: ep.titulo || `${obtenerPrefijoEpisodio()} ${idx + 1}`,
+              url: ep.url || "",
+              duracion: Number(ep.duracion) || Number(objetivo.duracion) || 3360,
+              format: ep.format || detectarFormato(ep.url),
+              temporada: Number(ep.temporada) || Number(objetivo.temporada) || 1,
+              group: ep.group || objetivo.group || objetivo.saga || "",
+              img: normalizarUrlImagen(ep.img || objetivo.img)
+            }))
+          : []
+      };
+
+      try {
+        const existentes = JSON.parse(localStorage.getItem(RECIBIDOS_VIEWER_KEY) || "[]");
+        const arr = Array.isArray(existentes) ? existentes : [];
+        const sinDup = arr.filter((x) => x && x.titulo !== itemLimpio.titulo);
+        sinDup.unshift(itemLimpio);
+        localStorage.setItem(RECIBIDOS_VIEWER_KEY, JSON.stringify(sinDup));
+      } catch (e) {}
+
+      const mensaje = {
+        type: "DNPLUS_FILME_ENVIAR",
+        item: itemLimpio,
+        ts: Date.now()
+      };
+
+      try { localStorage.setItem(ENVIO_BRIDGE_KEY, JSON.stringify(mensaje)); } catch (e) {}
+      if (filmeChannel) {
+        try { filmeChannel.postMessage(mensaje); } catch (e) {}
+      }
+      try {
+        if (window.opener && !window.opener.closed) {
+          window.opener.postMessage(mensaje, "*");
+        }
+      } catch (e) {}
+
       const params = new URLSearchParams({
         peli: urlDestino,
-        titulo: objetivo.titulo,
-        cat: objetivo.cat || "comedia",
-        dur: String(objetivo.duracion || 3360),
-        fmt: objetivo.format || detectarFormato(urlDestino),
-        group: objetivo.group || objetivo.saga || "",
-        temp: String(objetivo.temporada || 1),
-        img: objetivo.img || "",
-        desc: objetivo.descripcion || ""
+        titulo: itemLimpio.titulo,
+        cat: itemLimpio.cat || "comedia",
+        dur: String(itemLimpio.duracion || 3360),
+        fmt: itemLimpio.format || detectarFormato(urlDestino),
+        group: itemLimpio.group || itemLimpio.saga || "",
+        temp: String(itemLimpio.temporada || 1),
+        img: itemLimpio.img || "",
+        desc: itemLimpio.descripcion || ""
       });
       window.location.href = `${INICIO_URL}?${params.toString()}`;
     }
@@ -777,7 +837,7 @@
         document.getElementById("inpSaga").value = res.grupoDetectado;
       }
       if (!document.getElementById("inpImg").value.trim() && res.portadaEncontrada) {
-        document.getElementById("inpImg").value = res.portadaEncontrada;
+        document.getElementById("inpImg").value = normalizarUrlImagen(res.portadaEncontrada);
       }
 
       episodiosDraft = res.items;

@@ -217,7 +217,7 @@
   <div class="app">
     <div class="top-bar">
       <span class="top-title">Panel DNPlus Filme (Películas y Series)</span>
-      <a href="Inicio.html" class="btn" style="text-decoration:none;">Abrir Inicio.html</a>
+      <a href="https://dnplustv.github.io/DNPlus-TV-S-per-/Inicio.html" class="btn" style="text-decoration:none;">Abrir Inicio.html</a>
     </div>
 
     <div class="mode-switch">
@@ -238,6 +238,7 @@
             <option value="terror">Terror</option>
             <option value="comedia" selected>Comedia</option>
             <option value="drama">Drama</option>
+            <option value="animados">Animados</option>
           </select>
         </div>
       </div>
@@ -261,7 +262,7 @@
       <!-- MODO PELÍCULA -->
       <div id="boxPeli">
         <div class="field">
-          <label for="inpUrlPeli">ID / Link de YouTube, .m3u8 o .mp4</label>
+          <label for="inpUrlPeli">ID / Link de YouTube, .m3u8, .mp4 o .mkv</label>
           <input type="text" id="inpUrlPeli" placeholder="Ej: 047tQSdtKxE o https://..." />
         </div>
       </div>
@@ -307,6 +308,7 @@
       <div class="btn-row">
         <button type="button" class="btn btn-primary" id="btnGuardarItem">Guardar en Panel</button>
         <button type="button" class="btn btn-ok" id="btnEnviarInicio">Enviar a Inicio.html</button>
+        <button type="button" class="btn" id="btnCargarAnimadosJson">Cargar animados_tv.json</button>
         <button type="button" class="btn" id="btnCopiarCodigo">Copiar JSON / Código</button>
       </div>
     </div>
@@ -326,6 +328,8 @@
 
   <script>
     const STORAGE_KEY = "dnplus_panel_filme_items_v1";
+    const INICIO_URL = "https://dnplustv.github.io/DNPlus-TV-S-per-/Inicio.html";
+    const ANIMADOS_JSON_URL = "https://dnplustv.github.io/DNPlus-TV-S-per-/animados_tv.json";
     let tipoActual = "pelicula";
     let episodiosDraft = [
       { num: 1, titulo: "Episodio 1", url: "", duracion: 3360 }
@@ -344,6 +348,14 @@
       toastEl.textContent = msg;
       toastEl.classList.add("show");
       setTimeout(() => toastEl.classList.remove("show"), 1800);
+    }
+
+    function detectarFormato(urlStr) {
+      const limpio = String(urlStr || "").split("?")[0].toLowerCase();
+      if (limpio.endsWith(".mkv")) return "mkv";
+      if (limpio.endsWith(".mp4")) return "mp4";
+      if (limpio.endsWith(".m3u8")) return "m3u8";
+      return "auto";
     }
 
     function obtenerPrefijoEpisodio() {
@@ -396,7 +408,7 @@
             </div>
           </div>
           <div class="field" style="margin-bottom:0;">
-            <label>Link / ID YouTube o .m3u8 / .mp4</label>
+            <label>Link / ID YouTube o .m3u8 / .mp4 / .mkv</label>
             <input type="text" data-ep-url="${idx}" value="${ep.url}" placeholder="ID YouTube o URL del episodio" />
           </div>
         `;
@@ -450,32 +462,38 @@
           episodio: i + 1,
           titulo: e.titulo.trim() || `${prefijo} ${i + 1}`,
           url: (e.url || "").trim(),
-          duracion: Number(e.duracion) || duracion
+          duracion: Number(e.duracion) || duracion,
+          format: detectarFormato(e.url)
         }));
         const primerUrl = eps[0] ? eps[0].url : "";
         return {
           tipo: "serie",
           titulo,
           cat,
+          group: saga,
           saga,
           temporada,
           episodios: eps,
           duracion: eps[0] ? eps[0].duracion : duracion,
+          format: eps[0] ? eps[0].format : "auto",
           descripcion,
           img,
           url: primerUrl
         };
       }
 
+      const urlPeli = document.getElementById("inpUrlPeli").value.trim();
       return {
         tipo: "pelicula",
         titulo,
         cat,
+        group: "",
         saga: "",
         duracion,
+        format: detectarFormato(urlPeli),
         descripcion,
         img,
-        url: document.getElementById("inpUrlPeli").value.trim()
+        url: urlPeli
       };
     }
 
@@ -498,7 +516,7 @@
         row.className = "list-item";
         const detalle = it.tipo === "serie"
           ? `Serie · Temp ${it.temporada || 1} · ${(it.episodios || []).length} ep.`
-          : `Película · ${it.cat}`;
+          : `Película · ${it.cat} · ${it.format || detectarFormato(it.url)}`;
         row.innerHTML = `
           <div class="list-meta">
             <div class="list-title">${it.titulo}</div>
@@ -535,11 +553,25 @@
         titulo: objetivo.titulo,
         cat: objetivo.cat || "comedia",
         dur: String(objetivo.duracion || 3360),
+        fmt: objetivo.format || detectarFormato(urlDestino),
+        group: objetivo.group || objetivo.saga || "",
         img: objetivo.img || "",
         desc: objetivo.descripcion || ""
       });
-      window.location.href = `Inicio.html?${params.toString()}`;
+      window.location.href = `${INICIO_URL}?${params.toString()}`;
     }
+
+    document.getElementById("btnCargarAnimadosJson").onclick = async () => {
+      try {
+        const res = await fetch(ANIMADOS_JSON_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        txtSalida.value = JSON.stringify(data, null, 2);
+        mostrarAviso(`Cargados ${Array.isArray(data) ? data.length : 0} animados`);
+      } catch (e) {
+        mostrarAviso("No se pudo leer animados_tv.json aún");
+      }
+    };
 
     btnModoPeli.onclick = () => { setTipo("pelicula"); actualizarSalida(); };
     btnModoSerie.onclick = () => { setTipo("serie"); actualizarSalida(); };
